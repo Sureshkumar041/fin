@@ -1,3 +1,4 @@
+import { AppDataSource } from '../config/data-source';
 import type { Contact } from '../entities/contact.entity';
 import type { SplitMethod } from '../entities/expense.entity';
 import type { SettlementStatus } from '../entities/expense-participant.entity';
@@ -7,7 +8,12 @@ import { isForeignKeyViolation, isUniqueViolation } from '../utils/db-errors';
 import { decimalToNumber } from '../utils/decimal-transformer';
 import { HttpError } from '../utils/http-error';
 import { fromPaise, toPaise } from '../utils/money';
-import type { CreateContactInput, UpdateContactInput } from '../validators/contact.validator';
+import type {
+  ContactExpensesQuery,
+  CreateContactInput,
+  SettlementInput,
+  UpdateContactInput,
+} from '../validators/contact.validator';
 
 type ContactFields = Pick<Contact, 'id' | 'name' | 'createdAt' | 'updatedAt'>;
 
@@ -46,7 +52,11 @@ export type ContactExpenseResponse = {
 };
 
 export type ContactExpensesResponse = {
+  // owesYou is always all dates, whatever the filter.
   contact: ContactResponse;
+  // The expense-date filter applied (inclusive), null where not given.
+  filter: { from: string | null; to: string | null };
+  // Totals of the listed (filtered) expenses only.
   summary: {
     // Sum of this contact's PENDING shares; always equals contact.owesYou.
     pendingTotal: number;
@@ -62,6 +72,80 @@ export type ContactExpensesResponse = {
   // Newest expense first.
   expenses: ContactExpenseResponse[];
 };
+
+type MoneyCount = { count: number; total: number };
+
+// POST /contacts/:id/settlement
+export type SettlementResponse = {
+  status: SettlementStatus;
+  // Shares whose status changed by this request.
+  updated: MoneyCount;
+  // Selected shares that already had the requested status (left untouched).
+  skipped: MoneyCount;
+  // With the new owesYou.
+  contact: ContactResponse;
+};
+
+type ShareRow = { status: SettlementStatus; shareAmount: number };
+
+// Totals of a contact's listed shares, summed in integer paise, so they match
+// the SQL SUM behind owesYou exactly.
+export function summarizeShares(rows: (ShareRow & { expense: { amount: number } })[]): ContactExpensesResponse['summary'] {
+  let pending = 0;
+  let settled = 0;
+  let expensesTotal = 0;
+  let pendingCount = 0;
+  for (const p of rows) {
+    if (p.status === 'PENDING') {
+      pending += toPaise(p.shareAmount);
+      pendingCount += 1;
+    } else {
+      settled += toPaise(p.shareAmount);
+    }
+    expensesTotal += toPaise(p.expense.amount);
+  }
+  return {
+    pendingTotal: fromPaise(pending),
+    settledTotal: fromPaise(settled),
+    shareTotal: fromPaise(pending + settled),
+    expensesTotal: fromPaise(expensesTotal),
+    pendingCount,
+    settledCount: rows.length - pendingCount,
+  };
+}
+
+const sharesNotFoundError = () => new HttpError(404, 'One or more shares were not found for this contact');
+const settlementChangedError = () =>
+  new HttpError(409, 'These shares changed since you looked at them; refresh and try again');
+
+// Decides what a settlement changes, from the rows it locked. No I/O.
+// - requestedIds: every one must have been found, else 404. Missing ids, other
+//   contacts' and other users' shares all look the same, so the API never
+//   reveals that a share id exists.
+// - Rows already in the target status are skipped (a repeat is a no-op).
+// - expected: if the shares to change differ from what the user confirmed, 409.
+export function planSettlement<R extends ShareRow & { id: string }>(
+  rows: R[],
+  status: SettlementStatus,
+  requestedIds?: string[],
+  expected: { count?: number; total?: number } = {},
+): { change: R[]; updated: MoneyCount; skipped: MoneyCount } {
+  if (requestedIds && rows.length !== requestedIds.length) throw sharesNotFoundError();
+
+  const change = rows.filter((r) => r.status !== status);
+  const skippedRows = rows.filter((r) => r.status === status);
+  const totalPaise = (list: R[]) => list.reduce((sum, r) => sum + toPaise(r.shareAmount), 0);
+  const changePaise = totalPaise(change);
+
+  if (expected.count !== undefined && expected.count !== change.length) throw settlementChangedError();
+  if (expected.total !== undefined && toPaise(expected.total) !== changePaise) throw settlementChangedError();
+
+  return {
+    change,
+    updated: { count: change.length, total: fromPaise(changePaise) },
+    skipped: { count: skippedRows.length, total: fromPaise(totalPaise(skippedRows)) },
+  };
+}
 
 const duplicateNameError =() => new HttpError(409, 'A contact with this name already exists');
 
@@ -88,35 +172,20 @@ export const contactService = {
     return rows.map((row) => toContactResponse(row, row.owesYou));
   },
 
-  // Totals are summed in integer paise, so they match the SQL SUM behind owesYou exactly.
-  async listExpenses(id: string, userId: string): Promise<ContactExpensesResponse> {
+  // Optional from/to filter by expense date (inclusive); the summary covers
+  // the filtered expenses only, owesYou always covers all of them.
+  async listExpenses(id: string, userId: string, range: ContactExpensesQuery = {}): Promise<ContactExpensesResponse> {
     const contact = await findOwnedOrFail(id, userId);
-    const participants = await expenseParticipantRepository.findForContact(contact.id, userId);
-
-    let pending = 0;
-    let settled = 0;
-    let expensesTotal = 0;
-    let pendingCount = 0;
-    for (const p of participants) {
-      if (p.status === 'PENDING') {
-        pending += toPaise(p.shareAmount);
-        pendingCount += 1;
-      } else {
-        settled += toPaise(p.shareAmount);
-      }
-      expensesTotal += toPaise(p.expense.amount);
-    }
+    const participants = await expenseParticipantRepository.findForContact(contact.id, userId, range);
+    const summary = summarizeShares(participants);
+    const filtered = Boolean(range.from || range.to);
+    // Unfiltered, the listed rows are all of them, so no second query is needed.
+    const owesYou = filtered ? await contactRepository.getOwesYou(contact.id, userId) : summary.pendingTotal;
 
     return {
-      contact: toContactResponse(contact, fromPaise(pending)),
-      summary: {
-        pendingTotal: fromPaise(pending),
-        settledTotal: fromPaise(settled),
-        shareTotal: fromPaise(pending + settled),
-        expensesTotal: fromPaise(expensesTotal),
-        pendingCount,
-        settledCount: participants.length - pendingCount,
-      },
+      contact: toContactResponse(contact, owesYou),
+      filter: { from: range.from ?? null, to: range.to ?? null },
+      summary,
       expenses: participants.map((p) => ({
         participantId: p.id,
         expense: {
@@ -133,6 +202,40 @@ export const contactService = {
         status: p.status,
         settledAt: p.settledAt,
       })),
+    };
+  },
+
+  // Marks this contact's selected shares PAID or PENDING, all or nothing, in
+  // one transaction. Only the contact's shares change: the user's own share
+  // has no row, and spending never depends on status.
+  async settle(id: string, input: SettlementInput, userId: string): Promise<SettlementResponse> {
+    const contact = await findOwnedOrFail(id, userId);
+    const fromStatus: SettlementStatus = input.status === 'PAID' ? 'PENDING' : 'PAID';
+    const selector = input.participantIds ? { ids: input.participantIds } : { range: input.range ?? {} };
+
+    const plan = await AppDataSource.transaction(async (manager) => {
+      const rows = await expenseParticipantRepository.lockForContact(contact.id, userId, selector, manager);
+      const result = planSettlement(rows, input.status, input.participantIds, {
+        count: input.expectedCount,
+        total: input.expectedTotal,
+      });
+      const changed = await expenseParticipantRepository.updateSettlementMany(
+        result.change.map((r) => r.id),
+        fromStatus,
+        { status: input.status, settledAt: input.status === 'PAID' ? new Date() : null },
+        manager,
+      );
+      // The rows are locked, so this only fails if something is badly wrong;
+      // throwing rolls every change back.
+      if (changed !== result.change.length) throw settlementChangedError();
+      return result;
+    });
+
+    return {
+      status: input.status,
+      updated: plan.updated,
+      skipped: plan.skipped,
+      contact: toContactResponse(contact, await contactRepository.getOwesYou(contact.id, userId)),
     };
   },
 

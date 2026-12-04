@@ -84,6 +84,56 @@
       "key": "currentMonth",
       "value": "",
       "description": "Set by the collection pre-request script (YYYY-MM)"
+    },
+    {
+      "key": "contactId",
+      "value": "",
+      "description": "Set by Contacts → Create contact"
+    },
+    {
+      "key": "otherContactId",
+      "value": "",
+      "description": "Set by Contacts → Create contact (other)"
+    },
+    {
+      "key": "splitExpenseId",
+      "value": "",
+      "description": "Set by Contacts → Create split expense (equal)"
+    },
+    {
+      "key": "splitExpense2Id",
+      "value": "",
+      "description": "Set by Contacts → Create split expense (custom)"
+    },
+    {
+      "key": "participantId",
+      "value": "",
+      "description": "Set by Contacts → Create split expense (equal): the contact's share"
+    },
+    {
+      "key": "otherParticipantId",
+      "value": "",
+      "description": "Set by Contacts → Create split expense (equal): the other contact's share"
+    },
+    {
+      "key": "participant2Id",
+      "value": "",
+      "description": "Set by Contacts → Create split expense (custom): the contact's share"
+    },
+    {
+      "key": "expectedCount",
+      "value": "",
+      "description": "Set by Contacts → Pending totals (for confirmation)"
+    },
+    {
+      "key": "expectedTotal",
+      "value": "",
+      "description": "Set by Contacts → Pending totals (for confirmation)"
+    },
+    {
+      "key": "prevMonthDate",
+      "value": "",
+      "description": "Set by Contacts → Create split expense (equal) pre-request: the 15th of the previous month"
     }
   ],
   "item": [
@@ -2848,6 +2898,1763 @@
               ],
               "cookie": [],
               "body": "{\n  \"code\": \"BAD_REQUEST\",\n  \"message\": \"Invalid query parameters\",\n  \"details\": {\n    \"date\": [\n      \"\\\"date\\\" must not be before \\\"month\\\"\"\n    ]\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Contacts",
+      "description": "People you split expenses with, their split history, and marking their shares paid or pending. Requires login and `categoryId` (run **Categories → Create category** first).\n\nRun top to bottom: it creates two contacts and two split expenses, settles and un-settles shares (by ids and by date range), then deletes everything it created. Settlement never changes spending figures; only owed/settled totals move.",
+      "item": [
+        {
+          "name": "Create contact",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Returns a contact who owes nothing yet', () => {",
+                  "  const { contact } = pm.response.json();",
+                  "  pm.expect(contact).to.include.keys('id', 'name', 'owesYou', 'createdAt', 'updatedAt');",
+                  "  pm.expect(contact.owesYou).to.eql(0);",
+                  "});",
+                  "pm.collectionVariables.set('contactId', pm.response.json().contact.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rahul {{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Rahul {{$timestamp}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"contact\": {\n    \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n    \"name\": \"Rahul 1796302291\",\n    \"owesYou\": 0,\n    \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.229Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create contact (other)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('otherContactId', pm.response.json().contact.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Priya {{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Priya {{$timestamp}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"contact\": {\n    \"id\": \"0c800b00-0620-40de-89d1-2fbdf0417074\",\n    \"name\": \"Priya 1796302291\",\n    \"owesYou\": 0,\n    \"createdAt\": \"2026-12-03T12:51:31.254Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.254Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List contacts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Includes the new contact', () => {",
+                  "  const ids = pm.response.json().contacts.map((c) => c.id);",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('contactId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contacts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"contacts\": [\n    {\n      \"id\": \"0c800b00-0620-40de-89d1-2fbdf0417074\",\n      \"name\": \"Priya 1796302291\",\n      \"owesYou\": 0,\n      \"createdAt\": \"2026-12-03T12:51:31.254Z\",\n      \"updatedAt\": \"2026-12-03T12:51:31.254Z\"\n    },\n    {\n      \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n      \"name\": \"Rahul 1796302291\",\n      \"owesYou\": 0,\n      \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n      \"updatedAt\": \"2026-12-03T12:51:31.229Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Rename contact",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Name is updated', () => pm.expect(pm.response.json().contact.name).to.match(/^Rahul Kumar /));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rahul Kumar {{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Rahul Kumar {{$timestamp}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"contact\": {\n    \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n    \"name\": \"Rahul Kumar 1796302291\",\n    \"owesYou\": 0,\n    \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.299Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create split expense (equal)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The dinner is dated the 15th of the previous month, so the date filter",
+                  "// below (this month only) always excludes it, whatever today is.",
+                  "const now = new Date();",
+                  "const prev = new Date(now.getFullYear(), now.getMonth() - 1, 15);",
+                  "const pad = (n) => String(n).padStart(2, '0');",
+                  "pm.collectionVariables.set('prevMonthDate', `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}-15`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const { expense } = pm.response.json();",
+                  "const share = (contactId) => expense.split.participants.find((p) => p.contact.id === contactId);",
+                  "pm.test('300 split equally between 3: each share is 100', () => {",
+                  "  pm.expect(share(pm.collectionVariables.get('contactId')).shareAmount).to.eql(100);",
+                  "});",
+                  "pm.collectionVariables.set('splitExpenseId', expense.id);",
+                  "pm.collectionVariables.set('participantId', share(pm.collectionVariables.get('contactId')).id);",
+                  "pm.collectionVariables.set('otherParticipantId', share(pm.collectionVariables.get('otherContactId')).id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 300,\n  \"categoryId\": \"{{categoryId}}\",\n  \"expenseDate\": \"{{prevMonthDate}}\",\n  \"description\": \"Dinner\",\n  \"split\": {\n    \"method\": \"EQUAL\",\n    \"participants\": [{ \"contactId\": \"{{contactId}}\" }, { \"contactId\": \"{{otherContactId}}\" }]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/expenses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "expenses"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 300,\n  \"categoryId\": \"{{categoryId}}\",\n  \"expenseDate\": \"{{prevMonthDate}}\",\n  \"description\": \"Dinner\",\n  \"split\": {\n    \"method\": \"EQUAL\",\n    \"participants\": [{ \"contactId\": \"{{contactId}}\" }, { \"contactId\": \"{{otherContactId}}\" }]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"expense\": {\n    \"id\": \"ff4cc66c-1fe3-40be-a6bb-bd27e3da73ba\",\n    \"amount\": 300,\n    \"description\": \"Dinner\",\n    \"expenseDate\": \"2026-11-15\",\n    \"category\": {\n      \"id\": \"482ed50c-665e-42a8-b115-2f702ff058c4\",\n      \"name\": \"Groceries 1796302291\"\n    },\n    \"createdAt\": \"2026-12-03T12:51:31.333Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.333Z\",\n    \"split\": {\n      \"method\": \"EQUAL\",\n      \"ownShare\": 100,\n      \"ownPercentage\": null,\n      \"othersShare\": 200,\n      \"owedToYou\": 200,\n      \"settledToYou\": 0,\n      \"participants\": [\n        {\n          \"id\": \"8cd93760-cd5d-4a3f-9020-0c80477e1211\",\n          \"contact\": {\n            \"id\": \"0c800b00-0620-40de-89d1-2fbdf0417074\",\n            \"name\": \"Priya 1796302291\"\n          },\n          \"shareAmount\": 100,\n          \"percentage\": null,\n          \"status\": \"PENDING\",\n          \"settledAt\": null\n        },\n        {\n          \"id\": \"c9ff9448-56bf-4db3-aae0-4d0f10543026\",\n          \"contact\": {\n            \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n            \"name\": \"Rahul Kumar 1796302291\"\n          },\n          \"shareAmount\": 100,\n          \"percentage\": null,\n          \"status\": \"PENDING\",\n          \"settledAt\": null\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create split expense (custom)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const { expense } = pm.response.json();",
+                  "pm.collectionVariables.set('splitExpense2Id', expense.id);",
+                  "pm.collectionVariables.set('participant2Id', expense.split.participants[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 200,\n  \"categoryId\": \"{{categoryId}}\",\n  \"expenseDate\": \"{{today}}\",\n  \"description\": \"Cab\",\n  \"split\": {\n    \"method\": \"CUSTOM\",\n    \"participants\": [{ \"contactId\": \"{{contactId}}\", \"shareAmount\": 120.5 }]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/expenses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "expenses"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 200,\n  \"categoryId\": \"{{categoryId}}\",\n  \"expenseDate\": \"{{today}}\",\n  \"description\": \"Cab\",\n  \"split\": {\n    \"method\": \"CUSTOM\",\n    \"participants\": [{ \"contactId\": \"{{contactId}}\", \"shareAmount\": 120.5 }]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"expense\": {\n    \"id\": \"d1511354-e0fe-4d45-9abb-a65a86e2c326\",\n    \"amount\": 200,\n    \"description\": \"Cab\",\n    \"expenseDate\": \"2026-12-03\",\n    \"category\": {\n      \"id\": \"482ed50c-665e-42a8-b115-2f702ff058c4\",\n      \"name\": \"Groceries 1796302291\"\n    },\n    \"createdAt\": \"2026-12-03T12:51:31.366Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.366Z\",\n    \"split\": {\n      \"method\": \"CUSTOM\",\n      \"ownShare\": 79.5,\n      \"ownPercentage\": null,\n      \"othersShare\": 120.5,\n      \"owedToYou\": 120.5,\n      \"settledToYou\": 0,\n      \"participants\": [\n        {\n          \"id\": \"dd40474a-b5c0-4f5c-8356-ad6b9ea7749c\",\n          \"contact\": {\n            \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n            \"name\": \"Rahul Kumar 1796302291\"\n          },\n          \"shareAmount\": 120.5,\n          \"percentage\": null,\n          \"status\": \"PENDING\",\n          \"settledAt\": null\n        }\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Contact expenses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('No filter applied', () => pm.expect(body.filter).to.eql({ from: null, to: null }));",
+                  "pm.test('Totals: 100 + 120.50 pending', () => {",
+                  "  pm.expect(body.summary).to.include({ pendingTotal: 220.5, settledTotal: 0, pendingCount: 2, settledCount: 0 });",
+                  "  pm.expect(body.contact.owesYou).to.eql(body.summary.pendingTotal);",
+                  "});",
+                  "pm.test('Only the contact\\'s share is listed, never yours', () => {",
+                  "  pm.expect(body.expenses.map((e) => e.shareAmount).sort()).to.eql([100, 120.5]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "expenses"
+              ]
+            },
+            "description": "Every split expense of yours this contact is on, newest first, with their share of each and totals. `from` / `to` (optional, inclusive) filter by expense date."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/expenses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "expenses"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"contact\": {\n    \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n    \"name\": \"Rahul Kumar 1796302291\",\n    \"owesYou\": 220.5,\n    \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.299Z\"\n  },\n  \"filter\": {\n    \"from\": null,\n    \"to\": null\n  },\n  \"summary\": {\n    \"pendingTotal\": 220.5,\n    \"settledTotal\": 0,\n    \"shareTotal\": 220.5,\n    \"expensesTotal\": 500,\n    \"pendingCount\": 2,\n    \"settledCount\": 0\n  },\n  \"expenses\": [\n    {\n      \"participantId\": \"dd40474a-b5c0-4f5c-8356-ad6b9ea7749c\",\n      \"expense\": {\n        \"id\": \"d1511354-e0fe-4d45-9abb-a65a86e2c326\",\n        \"description\": \"Cab\",\n        \"expenseDate\": \"2026-12-03\",\n        \"amount\": 200,\n        \"splitMethod\": \"CUSTOM\",\n        \"category\": {\n          \"id\": \"482ed50c-665e-42a8-b115-2f702ff058c4\",\n          \"name\": \"Groceries 1796302291\"\n        }\n      },\n      \"shareAmount\": 120.5,\n      \"percentage\": null,\n      \"status\": \"PENDING\",\n      \"settledAt\": null\n    },\n    {\n      \"participantId\": \"c9ff9448-56bf-4db3-aae0-4d0f10543026\",\n      \"expense\": {\n        \"id\": \"ff4cc66c-1fe3-40be-a6bb-bd27e3da73ba\",\n        \"description\": \"Dinner\",\n        \"expenseDate\": \"2026-11-15\",\n        \"amount\": 300,\n        \"splitMethod\": \"EQUAL\",\n        \"category\": {\n          \"id\": \"482ed50c-665e-42a8-b115-2f702ff058c4\",\n          \"name\": \"Groceries 1796302291\"\n        }\n      },\n      \"shareAmount\": 100,\n      \"percentage\": null,\n      \"status\": \"PENDING\",\n      \"settledAt\": null\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Contact expenses (date filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const from = pm.collectionVariables.get('monthStart');",
+                  "const to = pm.collectionVariables.get('today');",
+                  "pm.test('Filter is echoed', () => pm.expect(body.filter).to.eql({ from, to }));",
+                  "pm.test('Exactly the in-range expense (cab) is listed', () => {",
+                  "  pm.expect(body.expenses.map((e) => e.participantId)).to.eql([pm.collectionVariables.get('participant2Id')]);",
+                  "  pm.expect(body.expenses[0].expense.id).to.eql(pm.collectionVariables.get('splitExpense2Id'));",
+                  "});",
+                  "pm.test('The dinner (previous month) is excluded', () => {",
+                  "  const ids = body.expenses.map((e) => e.expense.id);",
+                  "  pm.expect(ids).to.not.include(pm.collectionVariables.get('splitExpenseId'));",
+                  "});",
+                  "pm.test('Summary covers only the filtered expense', () => {",
+                  "  pm.expect(body.summary).to.eql({ pendingTotal: 120.5, settledTotal: 0, shareTotal: 120.5, expensesTotal: 200, pendingCount: 1, settledCount: 0 });",
+                  "});",
+                  "pm.test('owesYou stays the all-dates total', () => pm.expect(body.contact.owesYou).to.eql(220.5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/expenses?from={{monthStart}}&to={{today}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{monthStart}}",
+                  "description": "Optional. Expense date from, inclusive (YYYY-MM-DD)"
+                },
+                {
+                  "key": "to",
+                  "value": "{{today}}",
+                  "description": "Optional. Expense date to, inclusive (YYYY-MM-DD)"
+                }
+              ]
+            },
+            "description": "This month only: the cab (today) is listed, the dinner (previous month) is not. Summary covers only the filtered expenses; `contact.owesYou` is always the all-dates total."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/expenses?from={{monthStart}}&to={{today}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "expenses"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}",
+                      "description": "Optional. Expense date from, inclusive (YYYY-MM-DD)"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}",
+                      "description": "Optional. Expense date to, inclusive (YYYY-MM-DD)"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"contact\": {\n    \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n    \"name\": \"Rahul Kumar 1796302291\",\n    \"owesYou\": 220.5,\n    \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.299Z\"\n  },\n  \"filter\": {\n    \"from\": \"2026-12-01\",\n    \"to\": \"2026-12-03\"\n  },\n  \"summary\": {\n    \"pendingTotal\": 120.5,\n    \"settledTotal\": 0,\n    \"shareTotal\": 120.5,\n    \"expensesTotal\": 200,\n    \"pendingCount\": 1,\n    \"settledCount\": 0\n  },\n  \"expenses\": [\n    {\n      \"participantId\": \"dd40474a-b5c0-4f5c-8356-ad6b9ea7749c\",\n      \"expense\": {\n        \"id\": \"d1511354-e0fe-4d45-9abb-a65a86e2c326\",\n        \"description\": \"Cab\",\n        \"expenseDate\": \"2026-12-03\",\n        \"amount\": 200,\n        \"splitMethod\": \"CUSTOM\",\n        \"category\": {\n          \"id\": \"482ed50c-665e-42a8-b115-2f702ff058c4\",\n          \"name\": \"Groceries 1796302291\"\n        }\n      },\n      \"shareAmount\": 120.5,\n      \"percentage\": null,\n      \"status\": \"PENDING\",\n      \"settledAt\": null\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Contact expenses (from after to)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Explains the range', () => pm.expect(pm.response.json().details.from[0]).to.include('on or before'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/expenses?from=2026-11-01&to=2026-10-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-10-01"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/expenses?from=2026-11-01&to=2026-10-01",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "expenses"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2026-11-01"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-10-01"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"code\": \"BAD_REQUEST\",\n  \"message\": \"Invalid query parameters\",\n  \"details\": {\n    \"from\": [\n      \"\\\"from\\\" must be on or before \\\"to\\\"\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Mark as paid (by ids)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('One share of 100 marked paid', () => {",
+                  "  pm.expect(body.status).to.eql('PAID');",
+                  "  pm.expect(body.updated).to.eql({ count: 1, total: 100 });",
+                  "  pm.expect(body.skipped).to.eql({ count: 0, total: 0 });",
+                  "  pm.expect(body.contact.owesYou).to.eql(120.5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "settlement"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\",\n  \"participantIds\": [\"{{participantId}}\"],\n  \"expectedCount\": 1,\n  \"expectedTotal\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Marks the selected shares PAID (sets `settledAt`). `expectedCount` / `expectedTotal` are optional with `participantIds`; if sent and the shares changed since, nothing changes (409)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "settlement"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PAID\",\n  \"participantIds\": [\"{{participantId}}\"],\n  \"expectedCount\": 1,\n  \"expectedTotal\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"PAID\",\n  \"updated\": {\n    \"count\": 1,\n    \"total\": 100\n  },\n  \"skipped\": {\n    \"count\": 0,\n    \"total\": 0\n  },\n  \"contact\": {\n    \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n    \"name\": \"Rahul Kumar 1796302291\",\n    \"owesYou\": 120.5,\n    \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.299Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Mark as paid (repeat, idempotent)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Nothing changed: already paid', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.updated).to.eql({ count: 0, total: 0 });",
+                  "  pm.expect(body.skipped).to.eql({ count: 1, total: 100 });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "settlement"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\",\n  \"participantIds\": [\"{{participantId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "settlement"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PAID\",\n  \"participantIds\": [\"{{participantId}}\"]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"PAID\",\n  \"updated\": {\n    \"count\": 0,\n    \"total\": 0\n  },\n  \"skipped\": {\n    \"count\": 1,\n    \"total\": 100\n  },\n  \"contact\": {\n    \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n    \"name\": \"Rahul Kumar 1796302291\",\n    \"owesYou\": 120.5,\n    \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.299Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Mark as paid (another contact's share)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Same message as a missing id', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('One or more shares were not found for this contact');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "settlement"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\",\n  \"participantIds\": [\"{{otherParticipantId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "A share of another contact, of another user, or an unknown id all get the same 404, and nothing changes."
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "settlement"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PAID\",\n  \"participantIds\": [\"{{otherParticipantId}}\"]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"code\": \"NOT_FOUND\",\n  \"message\": \"One or more shares were not found for this contact\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Mark as paid (range without expected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Both expectations are required with range', () => {",
+                  "  pm.expect(pm.response.json().details).to.have.keys('expectedCount', 'expectedTotal');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "settlement"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\",\n  \"range\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "settlement"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PAID\",\n  \"range\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"code\": \"BAD_REQUEST\",\n  \"message\": \"Validation failed\",\n  \"details\": {\n    \"expectedCount\": [\n      \"expectedCount is required with range\"\n    ],\n    \"expectedTotal\": [\n      \"expectedTotal is required with range\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Mark as paid (stale confirmation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Nothing changed', () => pm.expect(pm.response.json().code).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "settlement"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\",\n  \"range\": {},\n  \"expectedCount\": 99,\n  \"expectedTotal\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "settlement"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PAID\",\n  \"range\": {},\n  \"expectedCount\": 99,\n  \"expectedTotal\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"code\": \"CONFLICT\",\n  \"message\": \"These shares changed since you looked at them; refresh and try again\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Pending totals (for confirmation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const { summary } = pm.response.json();",
+                  "pm.collectionVariables.set('expectedCount', summary.pendingCount);",
+                  "pm.collectionVariables.set('expectedTotal', summary.pendingTotal);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "expenses"
+              ]
+            },
+            "description": "What a client shows in the confirmation (count and total) before a range request. Saves them as `expectedCount` / `expectedTotal`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/expenses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "expenses"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"contact\": {\n    \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n    \"name\": \"Rahul Kumar 1796302291\",\n    \"owesYou\": 120.5,\n    \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.299Z\"\n  },\n  \"filter\": {\n    \"from\": null,\n    \"to\": null\n  },\n  \"summary\": {\n    \"pendingTotal\": 120.5,\n    \"settledTotal\": 100,\n    \"shareTotal\": 220.5,\n    \"expensesTotal\": 500,\n    \"pendingCount\": 1,\n    \"settledCount\": 1\n  },\n  \"expenses\": [\n    {\n      \"participantId\": \"dd40474a-b5c0-4f5c-8356-ad6b9ea7749c\",\n      \"expense\": {\n        \"id\": \"d1511354-e0fe-4d45-9abb-a65a86e2c326\",\n        \"description\": \"Cab\",\n        \"expenseDate\": \"2026-12-03\",\n        \"amount\": 200,\n        \"splitMethod\": \"CUSTOM\",\n        \"category\": {\n          \"id\": \"482ed50c-665e-42a8-b115-2f702ff058c4\",\n          \"name\": \"Groceries 1796302291\"\n        }\n      },\n      \"shareAmount\": 120.5,\n      \"percentage\": null,\n      \"status\": \"PENDING\",\n      \"settledAt\": null\n    },\n    {\n      \"participantId\": \"c9ff9448-56bf-4db3-aae0-4d0f10543026\",\n      \"expense\": {\n        \"id\": \"ff4cc66c-1fe3-40be-a6bb-bd27e3da73ba\",\n        \"description\": \"Dinner\",\n        \"expenseDate\": \"2026-11-15\",\n        \"amount\": 300,\n        \"splitMethod\": \"EQUAL\",\n        \"category\": {\n          \"id\": \"482ed50c-665e-42a8-b115-2f702ff058c4\",\n          \"name\": \"Groceries 1796302291\"\n        }\n      },\n      \"shareAmount\": 100,\n      \"percentage\": null,\n      \"status\": \"PAID\",\n      \"settledAt\": \"2026-12-03T12:51:31.467Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Mark all pending as paid (range)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('All pending shares paid', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.updated).to.eql({ count: 1, total: 120.5 });",
+                  "  pm.expect(body.contact.owesYou).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "settlement"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\",\n  \"range\": {},\n  \"expectedCount\": {{expectedCount}},\n  \"expectedTotal\": {{expectedTotal}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`range` selects shares by expense date, inclusive: `{ \"from\": \"2026-10-01\", \"to\": \"2026-10-31\" }`. Either side may be left out; `{}` means ALL dates. `expectedCount` and `expectedTotal` are required with `range`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "settlement"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PAID\",\n  \"range\": {},\n  \"expectedCount\": {{expectedCount}},\n  \"expectedTotal\": {{expectedTotal}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"PAID\",\n  \"updated\": {\n    \"count\": 1,\n    \"total\": 120.5\n  },\n  \"skipped\": {\n    \"count\": 1,\n    \"total\": 100\n  },\n  \"contact\": {\n    \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n    \"name\": \"Rahul Kumar 1796302291\",\n    \"owesYou\": 0,\n    \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.299Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Mark as pending (undo, by ids)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Both shares pending again', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('PENDING');",
+                  "  pm.expect(body.updated).to.eql({ count: 2, total: 220.5 });",
+                  "  pm.expect(body.contact.owesYou).to.eql(220.5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}",
+                "settlement"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PENDING\",\n  \"participantIds\": [\"{{participantId}}\", \"{{participant2Id}}\"],\n  \"expectedCount\": 2,\n  \"expectedTotal\": 220.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Undo: marks paid shares PENDING again and clears their `settledAt` (the original paid date is not kept)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}/settlement",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}",
+                    "settlement"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PENDING\",\n  \"participantIds\": [\"{{participantId}}\", \"{{participant2Id}}\"],\n  \"expectedCount\": 2,\n  \"expectedTotal\": 220.5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"PENDING\",\n  \"updated\": {\n    \"count\": 2,\n    \"total\": 220.5\n  },\n  \"skipped\": {\n    \"count\": 0,\n    \"total\": 0\n  },\n  \"contact\": {\n    \"id\": \"f8a17424-ea16-451e-82e6-4c0426874101\",\n    \"name\": \"Rahul Kumar 1796302291\",\n    \"owesYou\": 220.5,\n    \"createdAt\": \"2026-12-03T12:51:31.229Z\",\n    \"updatedAt\": \"2026-12-03T12:51:31.299Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete contact (on a split)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"code\": \"CONFLICT\",\n  \"message\": \"Contact is part of split expenses; remove them from those splits first\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete split expense (equal)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/expenses/{{splitExpenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expenses",
+                "{{splitExpenseId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/expenses/{{splitExpenseId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "expenses",
+                    "{{splitExpenseId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Delete split expense (custom)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/expenses/{{splitExpense2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expenses",
+                "{{splitExpense2Id}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/expenses/{{splitExpense2Id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "expenses",
+                    "{{splitExpense2Id}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Delete contact (other)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{otherContactId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{otherContactId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{otherContactId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{otherContactId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Delete contact",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contactId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contactId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/contacts/{{contactId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "contacts",
+                    "{{contactId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
             }
           ]
         }

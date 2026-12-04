@@ -18,7 +18,7 @@ import { useNotice } from '@/hooks/use-notice';
 import { contactsApi, toFormErrors } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import type { Contact } from '@/types';
-import { ContactDetails } from './contact-details';
+import { CONTACT_DETAILS_DIALOG_CLASS, ContactDetails } from './contact-details';
 import { ContactForm } from './contact-form';
 import { ContactList } from './contact-list';
 
@@ -143,8 +143,9 @@ export function ContactsView() {
         onClose={() => setViewing(null)}
         title={viewing ? viewing.name : 'Contact details'}
         description="Split expenses with this contact, newest first."
+        className={CONTACT_DETAILS_DIALOG_CLASS}
       >
-        {viewing && <ContactDetails contact={viewing} onClose={() => setViewing(null)} />}
+        {viewing && <ContactDetails contact={viewing} onClose={() => setViewing(null)} onChanged={list.reload} />}
       </Dialog>
 
       {deleteBlocked && toDelete ? (
